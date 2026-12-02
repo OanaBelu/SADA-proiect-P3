@@ -124,7 +124,7 @@ class HierarchicalRecovery(Controller):
             if rezerva is not None and network.route_ok(rezerva):
                 decizii.append((od, 2, rezerva))
             # nivelul 3: doar pentru spitale caut un drum nou pe harta ramasa
-            elif od in prioritare and nx.has_path(network.view(), *od):
+            elif od in prioritare and self.k.config.get("nivel3", True) and nx.has_path(network.view(), *od):
                 drum_nou = primary_route(network.view(), *od)
                 decizii.append((od, 3, drum_nou))
             # restul raman fara drum (degradarea controlata)
