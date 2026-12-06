@@ -46,6 +46,8 @@ figures:
     - {name: cost_increase_pct, label: "Creșterea costului mediu", unit: "%", better: lower}
     - {name: backup_routes_used, label: "Rute de rezervă folosite", unit: "", decimals: 0, better: higher}
     - {name: recovery_steps, label: "Timp de recuperare", unit: "pași", better: lower}
+    - {name: priority_connected_pct, label: "Călătorii spre spitale cu drum", unit: "%", better: higher}      
+    - {name: path_exists_pct, label: "Călătorii care mai au drum pe hartă", unit: "%", better: higher}
 
 osm:
   # Centrul Timișoarei (Piața Victoriei). Raza de 2500 m dă ~1100 de noduri după unirea
