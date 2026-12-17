@@ -84,3 +84,78 @@ def test_lungimi_ocoleste_strada_paralela_inchisa():
     # se inchide strada scurta, deci se poate merge doar pe cea de 500 m
     st.fail([("a", "b", 0)])
     assert lungimi(st)[0] == 500.0
+
+
+def _tabla(grid, pairs, fara_rezerva=()):
+    # tabla de pornire; calatoriile din fara_rezerva nu au drum b
+    from sada.p3.routes import precompute
+    R = precompute(grid, pairs)
+    for od in fara_rezerva:
+        R[od]["backup"] = None
+    return NetworkState(grid, pairs, R), R
+
+
+SPITAL = ("0_0", "5_5")      # calatoria prioritara din fixture
+OBISNUITA = ("0_5", "5_0")
+
+
+def test_nivel3_spital_fara_rezerva_primeste_drum_nou(grid, pairs):
+    from sada.p3.recovery import HierarchicalRecovery
+    st, R = _tabla(grid, pairs, fara_rezerva=[SPITAL])
+    st.fail(path_edges(grid, R[SPITAL]["primary"])[:1])
+    HierarchicalRecovery({}).step(st, 1)
+    drum = st.current[SPITAL]
+    assert st.level[SPITAL] == 3 and st.route_ok(drum)
+    assert drum[0] == SPITAL[0] and drum[-1] == SPITAL[1]
+
+
+def test_obisnuita_fara_rezerva_ramane_fara_drum(grid, pairs):
+    from sada.p3.recovery import HierarchicalRecovery
+    st, R = _tabla(grid, pairs, fara_rezerva=[OBISNUITA])
+    st.fail(path_edges(grid, R[OBISNUITA]["primary"])[:1])
+    HierarchicalRecovery({}).step(st, 1)
+    assert st.current[OBISNUITA] is None
+
+
+def test_fara_nivel3_spitalul_ramane_fara_drum(grid, pairs):
+    from sada.p3.recovery import HierarchicalRecovery
+    st, R = _tabla(grid, pairs, fara_rezerva=[SPITAL])
+    st.fail(path_edges(grid, R[SPITAL]["primary"])[:1])
+    HierarchicalRecovery({"nivel3": False}).step(st, 1)
+    assert st.current[SPITAL] is None
+
+
+def test_spital_fara_niciun_drum_pe_harta(grid, pairs):
+    from sada.p3.recovery import HierarchicalRecovery
+    st, R = _tabla(grid, pairs, fara_rezerva=[SPITAL])
+    # inchid toate strazile care intra in destinatie
+    st.fail(list(grid.in_edges(SPITAL[1], keys=True)))
+    HierarchicalRecovery({}).step(st, 1)
+    assert st.current[SPITAL] is None
+
+
+def test_drumul_b_se_strica_mai_tarziu(grid, pairs):
+    from sada.p3.recovery import HierarchicalRecovery
+    st, R = _tabla(grid, pairs)
+    ctrl = HierarchicalRecovery({})
+    # tura 1: cade drumul a, calatoria trece pe drumul b
+    st.fail(path_edges(grid, R[SPITAL]["primary"])[:1])
+    ctrl.step(st, 1)
+    assert st.level[SPITAL] == 2
+    # tura 2: cade o strada din mijlocul drumului b, spitalul primeste drum nou
+    # (nu prima: coltul 0_0 are doar doua iesiri, ar ramane izolat)
+    st.fail(path_edges(grid, R[SPITAL]["backup"])[2:3])
+    ctrl.step(st, 2)
+    assert st.level[SPITAL] == 3 and st.route_ok(st.current[SPITAL])
+
+
+def test_fara_strazi_noi_dispecerul_nu_face_nimic(grid, pairs):
+    from sada.p3.recovery import HierarchicalRecovery
+    st, R = _tabla(grid, pairs)
+    ctrl = HierarchicalRecovery({})
+    st.fail(path_edges(grid, R[SPITAL]["primary"])[:1])
+    ctrl.step(st, 1)
+    inainte = (dict(st.current), len(ctrl.k.history))
+    # tura 2 fara nicio strada inchisa
+    assert ctrl.step(st, 2) is None
+    assert (dict(st.current), len(ctrl.k.history)) == inainte
