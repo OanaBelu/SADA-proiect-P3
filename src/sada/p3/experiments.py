@@ -28,10 +28,12 @@ from .recovery import HierarchicalRecovery, NetworkState
 def lungimi(network):
     # cat de lung e drumul de acum al fiecarei calatorii, in metri (inf = fara drum)
     out = []
+    # harta fara strazile inchise, facuta o singura data
+    harta = network.view()
     for od, _ in network.od_keys():
         drum = network.current[od]
         if network.route_ok(drum):
-            out.append(nx.path_weight(network.G, drum, "length"))
+            out.append(nx.path_weight(harta, drum, "length"))
         else:
             out.append(np.inf)
     return np.array(out)

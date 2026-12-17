@@ -71,3 +71,16 @@ def test_recovery_switches_to_backup(grid, pairs):
     _skip(ctrl.step, st, 1)
     assert st.route_ok(st.current[od]) and st.level[od] == 2
     assert st.served_share() == 1.0
+
+
+def test_lungimi_ocoleste_strada_paralela_inchisa():
+    from sada.p3.experiments import lungimi
+    # doua strazi paralele intre a si b: una scurta, una lunga
+    G = nx.MultiDiGraph()
+    G.add_edge("a", "b", key=0, length=100.0)
+    G.add_edge("a", "b", key=1, length=500.0)
+    calatorii = pd.DataFrame({"origin": ["a"], "destination": ["b"], "priority": [False]})
+    st = NetworkState(G, calatorii, {("a", "b"): {"primary": ["a", "b"], "backup": None}})
+    # se inchide strada scurta, deci se poate merge doar pe cea de 500 m
+    st.fail([("a", "b", 0)])
+    assert lungimi(st)[0] == 500.0
